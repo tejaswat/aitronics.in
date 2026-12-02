@@ -160,7 +160,7 @@ export async function issueDeviceCredential(_state: CredentialState, formData: F
   })
   if (error) {
     console.error("Failed to issue MQTT credential:", error.message)
-    return { error: error.code === "23505" ? "This device already has a credential." : "Could not issue a credential. Check your permissions." }
+    return { error: error.code === "23505" ? "This device already has a credential." : "Could not issue a credential. Check your permissions and broker availability." }
   }
   const result = z.object({
     username: z.string(),

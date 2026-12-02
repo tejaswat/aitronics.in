@@ -40,11 +40,21 @@ explicitly approve each account as described below.
    Secure it and configure Auth before use. Do not expose Supabase Studio or
    administrative credentials publicly. AItronics uses prefixed tables and
    functions in the existing `public` schema.
-2. Back up the shared database, then apply the single initial migration
-   `supabase/migrations/20261204000000_initial.sql` using a privileged PostgreSQL
-   migration connection. It expects Supabase Auth and its `authenticated` and
-   `anon` database roles. This consolidated migration is for a fresh AItronics
-   installation only; do not apply it over an earlier AItronics schema.
+2. Back up the shared database, then run
+   `supabase/migrations/20261207000000_consolidated.sql` using a privileged
+   PostgreSQL migration connection. It requires PostgreSQL 15, Supabase Auth,
+   and the `authenticated` and `anon` database roles. The transaction supports
+   a clean install or the exact previously supplied initial, platform-admin,
+   and organization-lifecycle schema states; running it again on a recognized
+   completed schema preserves data. It refuses unrecognized schema or
+   `PUBLIC`/`anon`/`authenticated` grant changes and rolls back rather than
+   guessing. If it refuses your installation, do not bypass the check: compare
+   the schema and permissions and plan a specific upgrade.
+
+   The fingerprint is not a security audit: it does not check ownership,
+   privileges of other roles, inherited privileges, or broker configuration.
+   Review those independently. The SQL tests simulate Supabase roles and
+   defaults; a real Supabase installation must still be validated.
 3. Configure `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` from `.env.example`.
    The URL must be reachable by the Next.js server. Use the public/anon key,
    never the service-role key. `.env.example` contains the gateway URL but no key.
@@ -57,9 +67,8 @@ explicitly approve each account as described below.
    ```
 
    Approval grants access to the application, not membership in other users'
-   organizations. To revoke access, set the approval row's `deleted_at` to
-   `now()`. The account's existing Supabase sessions remain valid for other
-   applications. There is no approval or invitation UI yet.
+   organizations. The account's existing Supabase sessions remain valid for
+   other applications. Invitations are not implemented.
 5. Install Node.js 22 or later. Then run `npm ci` and
    `npm run dev`. Sign in at http://localhost:3000.
 
@@ -189,13 +198,55 @@ login attempts, broker operations, IP addresses, user agents or failed actions,
 and database administrators can alter it. Existing data is not backfilled.
 Retention, external audit export and operational monitoring still need design.
 
+## Platform administration
+
+After running the consolidated installer, a database administrator
+must bootstrap the first platform admin using an already approved Auth user UUID:
+
+```sql
+insert into public.aitronics_org_platform_admins (user_id)
+values ('USER_AUTH_UUID');
+```
+
+The user can then sign in and open **Platform administration**. Platform admins
+can approve or revoke access for existing Auth users, grant or remove platform
+admin roles, and enable or disable EMQX and Mosquitto for new selections and
+credential issuance. The organization directory shows limited organization
+metadata and allows suspension or reactivation without exposing tenant devices.
+Suspension blocks organization app access and new credential issuance, but
+existing MQTT credentials and broker sessions continue working; separately
+revoke credentials and disconnect devices on the broker if needed. An admin
+cannot remove their own role, and an active admin
+must have their role removed before their access can be revoked. Revoking
+AItronics access does not revoke Supabase sessions or access to other apps.
+Admin actions are recorded in a limited platform audit log; direct database
+changes, including bootstrap, are not recorded.
+
+Disabling a broker does not revoke existing credentials, disconnect devices, or
+remove subscriptions. New organizations choose EMQX if enabled, otherwise
+Mosquitto; if neither is enabled, organization creation fails. Broker
+configuration and secrets remain in Coolify. Platform admins do not bypass
+organization membership or gain access to tenant devices or audit logs merely
+by holding the platform role. Protect administrator accounts; MFA is not yet
+implemented in this application.
+
+Platform admins can run connection checks without seeing or changing secrets.
+The EMQX prerequisites check verifies the webhook secret is present and long
+enough and that the configured restricted PostgreSQL login can execute the
+lookup; it does not connect to EMQX or verify its callback configuration. The
+Mosquitto check connects using the configured Dynamic Security administrator,
+verifies TLS and the required deny defaults, but does not check other plugins,
+roles or ACLs. Neither check proves the full integration is secure or working.
+
 ## Remaining work
 
 The requested full MQTT management and ACL editor, telemetry pipeline, dashboards,
-alerts, billing, configurable RBAC, full audit logging, developer API, platform admin,
+alerts, billing, configurable RBAC, full audit logging, developer API, complete platform admin,
 invitations, OAuth/SSO, MFA, Kubernetes and CI/CD are not implemented. Further
 security review, tenant-isolation integration tests, operational hardening and
 representative load tests are essential before production or scale claims.
 The SQL tests in `tests/` simulate the Auth roles and identity function on an
 isolated PostgreSQL instance; they are not a substitute for end-to-end testing
 against a real Supabase installation.
+`tests/consolidated-install.sql` runs the installer twice and must only be run
+on an isolated database bootstrapped with `tests/database-bootstrap.sql`.

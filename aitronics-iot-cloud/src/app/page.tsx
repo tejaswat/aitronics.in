@@ -1,4 +1,5 @@
 import { Boxes, Building2, LogOut, Radio, ShieldCheck } from "lucide-react"
+import Link from "next/link"
 import { createClient } from "@/lib/supabase/server"
 import { requireUser } from "@/lib/supabase/require-user"
 import { createDevice, createOrganization, renameDevice, selectBroker, signOut } from "./actions"
@@ -21,11 +22,11 @@ type AuditEntry = {
 
 const messages: Record<string, string> = {
   "invalid-organization": "Enter an organization name of up to 100 characters.",
-  "organization-failed": "Unable to create the organization. Please try again.",
+  "organization-failed": "Unable to create the organization. Check that a broker provider is enabled.",
   "invalid-device": "Enter a valid device name and serial number.",
   "device-failed": "Unable to add the device. Check your permissions and serial number.",
   "invalid-broker": "Select a valid broker.",
-  "broker-failed": "Unable to change broker. Only organization admins can change it, and active credentials must first be retired.",
+  "broker-failed": "Unable to change broker. Check your permissions, provider availability, and active credentials.",
   "invalid-device-name": "Enter a device name of up to 100 characters.",
   "rename-failed": "Unable to rename the device. Check your permissions.",
 }
@@ -34,6 +35,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ o
   const params = await searchParams
   const supabase = await createClient()
   const user = await requireUser(supabase)
+  const platformAdmin = await supabase.rpc("aitronics_org_is_platform_admin")
+  if (platformAdmin.error) throw new Error(`Unable to check platform role: ${platformAdmin.error.message}`)
 
   const { data: organizations, error: organizationsError } = await supabase
     .from("aitronics_org_organizations").select("id, name, broker_provider").order("name")
@@ -71,6 +74,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ o
       <aside className="border-b border-slate-800 bg-slate-950 p-6 md:min-h-screen md:w-64 md:border-b-0 md:border-r">
         <div className="flex items-center gap-3"><span className="rounded-lg bg-cyan-400 p-2 text-slate-950"><Radio size={20} /></span><div><p className="font-semibold">AItronics</p><p className="text-xs text-slate-400">IoT Cloud</p></div></div>
         <div className="mt-10 flex items-center gap-3 rounded-lg bg-slate-800 px-3 py-2.5 text-sm text-white"><Boxes size={17} /> Devices</div>
+        {platformAdmin.data && <Link href="/platform" className="mt-3 block px-3 py-2 text-sm text-cyan-400">Platform administration</Link>}
         <div className="mt-8 border-t border-slate-800 pt-5 text-xs leading-5 text-slate-400"><ShieldCheck size={16} className="mb-2" />Organization-scoped workspace</div>
         <form action={signOut} className="mt-8"><button className="flex items-center gap-2 text-sm text-slate-400 hover:text-white"><LogOut size={16} /> Sign out</button></form>
       </aside>
