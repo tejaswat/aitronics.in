@@ -66,11 +66,10 @@ explicitly approve each account as described below.
 ## Coolify
 
 Create a separate application resource with this repository and base directory
-`/azranta-iot-cloud`, using the included Dockerfile and port 3000. Configure
+`/aitronics-iot-cloud`, using the included Dockerfile and port 3000. Configure
 the runtime environment variables and `https://aitronics.org` as the domain.
-The directory name remains unchanged to avoid breaking an existing Coolify
-base-directory configuration. Point the domain's DNS at the Coolify proxy and
-verify HTTPS before allowing users to sign in. The existing Supabase gateway
+Point the domain's DNS at the Coolify proxy and verify HTTPS before allowing
+users to sign in. The existing Supabase gateway
 must be reachable from the application. Manage
 the existing storefront's deployment settings separately in Coolify.
 

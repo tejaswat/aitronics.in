@@ -1,5 +1,5 @@
 import "server-only"
-import { Pool } from "../../../node_modules/@types/pg"
+import { Pool } from "pg"
 
 type Credential = { password_hash: string; organization_id: string; device_id: string }
 
