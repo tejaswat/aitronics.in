@@ -1,0 +1,41 @@
+{
+  "name": "aitronics-iot-cloud",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "test:mqtt": "tsc --module commonjs --moduleResolution node --target es2022 --esModuleInterop --skipLibCheck --outDir .test-build src/lib/mqtt/policy.ts tests/mqtt-policy.test.ts && node --test .test-build/tests/mqtt-policy.test.js",
+    "test:devices": "tsc --module commonjs --moduleResolution node --target es2022 --esModuleInterop --skipLibCheck --outDir .test-build src/lib/devices/export.ts tests/device-export.test.ts && node --test .test-build/tests/device-export.test.js"
+  },
+  "dependencies": {
+    "@supabase/ssr": "^0.8.0",
+    "@supabase/supabase-js": "2.89.0",
+    "lucide-react": "^0.468.0",
+    "mqtt": "^5.17.0",
+    "next": "15.5.29",
+    "pg": "^8.16.3",
+    "react": "19.0.3",
+    "react-dom": "19.0.3",
+    "server-only": "^0.0.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^20.17.0",
+    "@types/pg": "^8.15.5",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "autoprefixer": "^10.4.20",
+    "postcss": "^8.5.0",
+    "tailwindcss": "^3.4.17",
+    "typescript": "^5.7.3"
+  },
+  "overrides": {
+    "next": {
+      "postcss": "8.5.34",
+      "sharp": "0.35.6"
+    }
+  }
+}

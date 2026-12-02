@@ -1,0 +1,13 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { color-scheme: dark; }
+body { background: #090c14; color: #e8edf7; }
+input, select { color-scheme: dark; }
+@layer components {
+  .field { @apply w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-slate-100 outline-none focus:border-cyan-400; }
+  .button { @apply inline-flex items-center justify-center rounded-lg bg-cyan-400 px-4 py-2.5 text-sm font-semibold text-slate-950 hover:bg-cyan-300 focus:outline-none focus:ring-2 focus:ring-cyan-200; }
+  .panel { @apply rounded-xl border border-slate-800 bg-slate-900/60; }
+  .label { @apply mb-1.5 block text-sm font-medium text-slate-300; }
+}
